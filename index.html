@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kos Manajemen Real Cloud</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f3f4f6; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 90vh; margin: 0; }
+        .box { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 400px; box-sizing: border-box; }
+        select, button, input { width: 100%; padding: 10px; margin: 5px 0 15px 0; border: 1px solid #d1d5db; border-radius: 5px; font-size: 16px; box-sizing: border-box; }
+        button { background: #2563eb; color: white; border: none; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #1d4ed8; }
+        .dashboard { display: none; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 1400px; box-sizing: border-box; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f3f4f6; padding-bottom: 15px; margin-bottom: 20px; }
+        .btn-logout { background: #ef4444; width: auto; padding: 8px 15px; margin: 0; }
+        .grid-keuangan { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .card-keu { padding: 15px; border-radius: 6px; color: white; font-weight: bold; }
+        .bg-omset { background: #059669; border: 1px solid #047857; }
+        .bg-pengeluaran { background: #dc2626; border: 1px solid #b91c1c; }
+        .bg-bersih { background: #0284c7; border: 1px solid #0369a1; }
+        .info-role { display: none; background: #eff6ff; border: 1px solid #3b82f6; padding: 12px; border-radius: 6px; margin-bottom: 20px; color: #1e40af; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        th, td { border: 1px solid #e5e7eb; padding: 10px; text-align: left; }
+        th { background: #f9fafb; color: #4b5563; font-weight: 600; }
+        tr:hover { background: #f9fafb; }
+        .input-tabel { padding: 6px; font-size: 13px; margin: 0; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; }
+        .w-nama { width: 130px; } .w-tgl { width: 125px; } .w-uang { width: 105px; }
+        .btn-simpan { background: #10b981; padding: 5px 10px; font-size: 12px; width: auto; margin: 0; }
+        .sensor { color: #9ca3af; font-style: italic; font-weight: normal; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; text-transform: uppercase; display: inline-block; }
+        .badge-terisi { background: #d1fae5; color: #065f46; }
+        .badge-kosong { background: #f1f5f9; color: #475569; }
+        .status-terlambat { background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .status-segera { background: #fef3c7; color: #92400e; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .status-aman { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .loading { text-align: center; font-weight: bold; color: #2563eb; padding: 10px; }
+    </style>
+</head>
+<body>
+    <!-- HALAMAN LOGIN PERAN -->
+    <div id="login-page" class="box">
+        <h2>Login Aplikasi Kos</h2>
+        <label><b>Masuk Sebagai Peran:</b></label>
+        <select id="role-select" onchange="aturInputNama()">
+            <option value="admin">Level 1: Admin (Pemilik Properti)</option>
+            <option value="pengawas">Level 2: Pengawas (Penjaga Kos)</option>
+            <option value="penghuni">Level 3: Penghuni (Penyewa Kamar KM 1)</option>
+        </select>
+        <div id="box-nama-pengawas" style="display: none;">
+            <label><b>Nama Pengawas Anda:</b></label>
+            <input type="text" id="nama-user-input" value="Ikbal">
+        </div>
+        <button onclick="masukDashboard()">Masuk ke Dasbor</button>
+    </div>
+
+    <!-- HALAMAN DASBOR UTAMA -->
+    <div id="dashboard-page" class="dashboard">
+        <div class="header">
+            <h1 style="margin:0; font-size:24px;">Dasbor <span id="user-role" style="color:#2563eb; text-transform:capitalize;"></span></h1>
+            <button onclick="logout()" class="btn-logout">Keluar</button>
+        </div>
+        <div id="info-pengawas-aktif" class="info-role"></div>
+        <!-- KARTU FINANSIAL REAL-TIME -->
+        <div class="grid-keuangan">
+            <div class="card-keu bg-omset">
+                <span style="font-size: 12px; opacity: 0.9; font-weight: normal;">TOTAL OMSET BULANAN RIIL</span>
+                <div id="total-pendapatan" style="font-size: 22px; margin-top: 5px;">Rp 0</div>
+            </div>
+            <div class="card-keu bg-pengeluaran">
+                <span style="font-size: 12px; opacity: 0.9; font-weight: normal;">TOTAL PENGELUARAN OPERASIONAL</span>
+                <div id="total-pengeluaran" style="font-size: 22px; margin-top: 5px;">Rp 0</div>
+            </div>
+            <div class="card-keu bg-bersih">
+                <span style="font-size: 12px; opacity: 0.9; font-weight: normal;">TOTAL KEUNTUNGAN BERSIH</span>
+                <div id="total-bersih" style="font-size: 22px; margin-top: 5px;">Rp 0</div>
+            </div>
+        </div>
+
+        <h3>📋 Monitoring Kamar, Pembukuan & Pemantauan Jatuh Tempo</h3>
+        <div id="loading-indicator" class="loading" style="display:none;">Sedang Sinkronisasi ke Google Sheets Cloud...</div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No. Kamar</th>
+                        <th>Nama Penghuni</th>
+                        <th>Status Kamar</th>
+                        <th>Penanggung Jawab</th>
+                        <th>Harga Sewa</th>
+                        <th>Pengeluaran</th>
+                        <th>Tanggal Masuk</th>
+                        <th>Jatuh Tempo</th>
+                        <th>Status Sisa Hari</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="data-kamar-body"></tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        // URL WEB APP CLOUD ASLI ANDA SUDAH SAYA TEMPELKAN DI SINI (SATU BARIS UTUH):
+        const SCRIPT_URL = "https://google.com";
+        
+        let dataKamarKos = [];
+        let rolePengguna = "", namaPengawasLogin = "";
+
+        function aturInputNama() {
+            document.getElementById('box-nama-pengawas').style.display = (document.getElementById('role-select').value === 'pengawas') ? 'block' : 'none';
+        }
+
+        async function masukDashboard() {
+            rolePengguna = document.getElementById('role-select').value;
+            namaPengawasLogin = document.getElementById('nama-user-input').value.trim().toLowerCase();
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('dashboard-page').style.display = 'block';
+            document.getElementById('user-role').innerText = rolePengguna;
+            const infoBox = document.getElementById('info-pengawas-aktif');
+            if (rolePengguna === 'pengawas') {
+                infoBox.style.display = 'block';
+                infoBox.innerText = `🛠  Pengawas: ${namaPengawasLogin.toUpperCase()}. Hak Akses Pembukuan Finansial Laba Rugi Dikunci Otomatis.`;
+            } else { infoBox.style.display = 'none'; }
+            await ambilDataDariGoogleSheets();
+        }
+
+        async function ambilDataDariGoogleSheets() {
+            try {
+                document.getElementById('data-kamar-body').innerHTML = "<tr><td colspan='10' class='loading'>Menghubungkan ke server cloud Google Sheets...</td></tr>";
+                const respon = await fetch(SCRIPT_URL);
+                dataKamarKos = await respon.json();
+                muatDataKamar();
+            } catch (error) {
+                alert("Gagal memuat data! Periksa kembali koneksi internet atau status deployment script Anda.");
+            }
+        }
+        function hitungSisaHari(tanggalJatuhTempoStr) {
+            if (!tanggalJatuhTempoStr || tanggalJatuhTempoStr === "") return { statusTeks: "-", kelasWarna: "" };
+            const hariIni = new Date(); hariIni.setHours(0,0,0,0);
+            const tglJatuhTempo = new Date(tanggalJatuhTempoStr);
+            const selisihWaktu = tglJatuhTempo.getTime() - hariIni.getTime();
+            const sisaHari = Math.ceil(selisihWaktu / (1000 * 3600 * 24));
+            let statusTeks = "", kelasWarna = "";
+            if (sisaHari < 0) { statusTeks = `Terlambat ${Math.abs(sisaHari)} Hari`; kelasWarna = "status-terlambat"; }
+            else if (sisaHari === 0) { statusTeks = "Jatuh Tempo Hari Ini"; kelasWarna = "status-terlambat"; }
+            else if (sisaHari <= 3) { statusTeks = `${sisaHari} Hari Lagi (Segera)`; kelasWarna = "status-segera"; }
+            else { statusTeks = `${sisaHari} Hari Lagi (Aman)`; kelasWarna = "status-aman"; }
+            return { statusTeks, kelasWarna };
+        }
+
+        function formatTanggalIndo(tglStr) {
+            if(!tglStr || tglStr === "") return "-";
+            const tgl = new Date(tglStr);
+            return tgl.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+
+        function muatDataKamar() {
+            const tbody = document.getElementById('data-kamar-body'); tbody.innerHTML = "";   
+            let totalOmset = 0, totalPengeluaran = 0;
+            dataKamarKos.forEach(kamar => {
+                if(kamar.status === 'terisi') {
+                    totalOmset += Number(kamar.harga_rahasia || 0);
+                    totalPengeluaran += Number(kamar.pengeluaran_rahasia || 0);
+                }
+                if (rolePengguna === 'pengawas' && kamar.nama_pengawas.toLowerCase() !== namaPengawasLogin) return;   
+                if (rolePengguna === 'penghuni' && kamar.nomor_kamar !== 'KM 1') return;
+                
+                let hargaText = `<span class="sensor">🔒 Sensor</span>`;  
+                let pengeluaranText = `<span class="sensor">🔒 Sensor</span>`;
+                if (rolePengguna === 'admin') {
+                    hargaText = `<input type="number" id="harga-${kamar.id}" class="input-tabel w-uang" value="${kamar.harga_rahasia || 0}">`;
+                    pengeluaranText = `<input type="number" id="keluar-${kamar.id}" class="input-tabel w-uang" value="${kamar.pengeluaran_rahasia || 0}">`;
+                }
+                let kolomStatus = `<span class="badge ${kamar.status === 'terisi' ? 'badge-terisi' : 'badge-kosong'}">${kamar.status}</span>`;
+                if (rolePengguna === 'admin') {
+                    kolomStatus = `<select id="status-${kamar.id}" onchange="deteksiPerubahanStatus('${kamar.id}', this.value)"><option value="terisi" ${kamar.status==='terisi'?'selected':''}>Terisi</option><option value="kosong" ${kamar.status==='kosong'?'selected':''}>Kosong</option></select>`;
+                } else if (rolePengguna === 'pengawas' && kamar.status === 'kosong') {
+                    kolomStatus = `<select id="status-${kamar.id}"><option value="kosong" selected>Kosong</option><option value="terisi">Terisi</option></select>`;
+                }
+                let kolomNamaPenghuni = kamar.nama_penghuni || '-';
+                let kolomTanggalMasuk = "-";
+                if (rolePengguna === 'admin') {
+                    kolomNamaPenghuni = `<input type="text" id="nama-${kamar.id}" class="input-tabel w-nama" value="${kamar.nama_penghuni || ''}">`;
+                    kolomTanggalMasuk = `<input type="date" id="tgl-${kamar.id}" class="input-tabel w-tgl" value="${kamar.tanggal_masuk || ''}">`;
+                } else if (rolePengguna === 'pengawas' && kamar.status === 'kosong') {
+                    kolomNamaPenghuni = `<input type="text" id="nama-${kamar.id}" class="input-tabel w-nama" value="${kamar.nama_penghuni || ''}" placeholder="Nama Baru">`;
+                    kolomTanggalMasuk = `<input type="date" id="tgl-${kamar.id}" class="input-tabel w-tgl" value="${kamar.tanggal_masuk || ''}">`;
+                } else if (kamar.status === 'terisi') {
+                    kolomTanggalMasuk = formatTanggalIndo(kamar.tanggal_masuk) + (rolePengguna==='pengawas'?" 🔒":"");
+                    if(rolePengguna==='pengawas') { kolomNamaPenghuni += " 🔒"; }
+                }
+                
+                let infoHari = hitungSisaHari(kamar.jatuh_tempo);
+                let tombolAksi = "-";
+                if (rolePengguna === 'admin' || (rolePengguna === 'pengawas' && kamar.status === 'kosong')) {
+                    tombolAksi = `<button class="btn-simpan" onclick="simpanBarisData('${kamar.id}')">Simpan</button>`;
+                }
+                tbody.innerHTML += `<tr>
+                    <td><b>${kamar.nomor_kamar}</b></td>
+                    <td>${kolomNamaPenghuni}</td>
+                    <td>${kolomStatus}</td>
+                    <td>${kamar.nama_pengawas.toUpperCase()}</td>
+                    <td style="color:#059669; font-weight:bold;">${hargaText}</td>
+                    <td style="color:#dc2626; font-weight:bold;">${pengeluaranText}</td>
+                    <td>${kolomTanggalMasuk}</td>
+                    <td>${formatTanggalIndo(kamar.jatuh_tempo)}</td>
+                    <td><span class="${infoHari.kelasWarna}">${infoHari.statusTeks}</span></td>
+                    <td>${tombolAksi}</td>
+                </tr>`;
+            });
+            if (rolePengguna === 'admin') {
+                document.getElementById('total-pendapatan').innerText = `Rp ${totalOmset.toLocaleString('id-ID')}`;
+                document.getElementById('total-pengeluaran').innerText = `Rp ${totalPengeluaran.toLocaleString('id-ID')}`;
+                document.getElementById('total-bersih').innerText = `Rp ${(totalOmset - totalPengeluaran).toLocaleString('id-ID')}`;
+            } else {
+                document.getElementById('total-pendapatan').innerText = "🔒 Dikunci";
+                document.getElementById('total-pengeluaran').innerText = "🔒 Dikunci";
+                document.getElementById('total-bersih').innerText = "🔒 Dikunci";
+            }
+        }
+
+        function deteksiPerubahanStatus(id, nilai) {
+            if(nilai === 'kosong') {
+                if(document.getElementById(`nama-${id}`)) document.getElementById(`nama-${id}`).value = "";
+                if(document.getElementById(`tgl-${id}`)) document.getElementById(`tgl-${id}`).value = "";
+            }
+        }
+
+        async function simpanBarisData(id) {
+            document.getElementById('loading-indicator').style.display = 'block';
+            const kamarAsli = dataKamarKos.find(k => k.id == id);
+            let namaKirim = kamarAsli.nama_penghuni;
+            let statusKirim = document.getElementById(`status-${id}`) ? document.getElementById(`status-${id}`).value : kamarAsli.status;
+            let hargaKirim = kamarAsli.harga_rahasia;
+            let pengeluaranKirim = kamarAsli.pengeluaran_rahasia;
+            let tglKirim = kamarAsli.tanggal_masuk;
+            
+            if(document.getElementById(`nama-${id}`)) namaKirim = document.getElementById(`nama-${id}`).value;
+            if(document.getElementById(`tgl-${id}`)) tglKirim = document.getElementById(`tgl-${id}`).value;
+            if(document.getElementById(`harga-${id}`)) hargaKirim = document.getElementById(`harga-${id}`).value;
+            if(document.getElementById(`keluar-${id}`)) pengeluaranKirim = document.getElementById(`keluar-${id}`).value;
+            
+            if(statusKirim === 'terisi' && (!tglKirim || tglKirim === "")) {
+                tglKirim = new Date().toISOString().split('T')[0];
+            }
+            const dataPayload = { id: id, nama_penghuni: namaKirim, status: statusKirim, harga_rahasia: hargaKirim, pengeluaran_rahasia: pengeluaranKirim, tanggal_masuk: tglKirim };
+            try {
+                const respon = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(dataPayload) });
+                const hasil = await respon.json();
+                if(hasil.status === "success") { alert("Sukses! Data Kamar Berhasil Disimpan ke Google Sheets."); await ambilDataDariGoogleSheets(); }
+            } catch (error) {
+                alert("Sinkronisasi gagal. Hubungkan kembali tautan Apps Script valid Anda.");
+            } finally {
+                document.getElementById('loading-indicator').style.display = 'none';
+            }
+        }
+        function logout() { document.getElementById('login-page').style.display = 'block'; document.getElementById('dashboard-page').style.display = 'none'; }
+    </script>
+</body>
+</html>
