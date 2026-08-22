@@ -57,10 +57,9 @@
     <div id="dashboard-page" class="dashboard">
         <div class="header">
             <h1 style="margin:0; font-size:24px;">Dasbor <span id="user-role" style="color:#2563eb; text-transform:capitalize;"></span></h1>
-            <button onclick="logout()" class="btn-logout">Keluar</button>
+            <button onclick="logout()" class="btn-logout">Keluar / Ganti Peran</button>
         </div>
         <div id="info-pengawas-aktif" class="info-role"></div>
-        <!-- KARTU FINANSIAL REAL-TIME -->
         <div class="grid-keuangan">
             <div class="card-keu bg-omset">
                 <span style="font-size: 12px; opacity: 0.9; font-weight: normal;">TOTAL OMSET BULANAN RIIL</span>
@@ -99,7 +98,7 @@
         </div>
     </div>
     <script>
-        // URL WEB APP CLOUD ASLI ANDA SUDAH SAYA TEMPELKAN DI SINI (SATU BARIS UTUH):
+        // BARIS 103 UTUH MENGGUNAKAN LINK TERBARU MILIK ANDA:
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby0Oum7dyZSEWyA4VzTzPZ4aIpG1YkrydHSiGSdl0dzmxYQs8JG8G1SKGibv6Tv79gd/exec";
         
         let dataKamarKos = [];
@@ -112,6 +111,15 @@
         async function masukDashboard() {
             rolePengguna = document.getElementById('role-select').value;
             namaPengawasLogin = document.getElementById('nama-user-input').value.trim().toLowerCase();
+            
+            if (rolePengguna === 'admin') {
+                let password = prompt("Masukkan Kata Sandi Khusus Admin:");
+                if (password !== "admin123") { 
+                    alert("Kata sandi salah! Akses Admin ditolak.");
+                    return;
+                }
+            }
+
             document.getElementById('login-page').style.display = 'none';
             document.getElementById('dashboard-page').style.display = 'block';
             document.getElementById('user-role').innerText = rolePengguna;
@@ -133,6 +141,7 @@
                 alert("Gagal memuat data! Periksa kembali koneksi internet atau status deployment script Anda.");
             }
         }
+
         function hitungSisaHari(tanggalJatuhTempoStr) {
             if (!tanggalJatuhTempoStr || tanggalJatuhTempoStr === "") return { statusTeks: "-", kelasWarna: "" };
             const hariIni = new Date(); hariIni.setHours(0,0,0,0);
@@ -152,7 +161,6 @@
             const tgl = new Date(tglStr);
             return tgl.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
         }
-
         function muatDataKamar() {
             const tbody = document.getElementById('data-kamar-body'); tbody.innerHTML = "";   
             let totalOmset = 0, totalPengeluaran = 0;
@@ -207,6 +215,7 @@
                     <td>${tombolAksi}</td>
                 </tr>`;
             });
+
             if (rolePengguna === 'admin') {
                 document.getElementById('total-pendapatan').innerText = `Rp ${totalOmset.toLocaleString('id-ID')}`;
                 document.getElementById('total-pengeluaran').innerText = `Rp ${totalPengeluaran.toLocaleString('id-ID')}`;
@@ -253,7 +262,11 @@
                 document.getElementById('loading-indicator').style.display = 'none';
             }
         }
-        function logout() { document.getElementById('login-page').style.display = 'block'; document.getElementById('dashboard-page').style.display = 'none'; }
+        
+        function logout() { 
+            document.getElementById('login-page').style.display = 'block'; 
+            document.getElementById('dashboard-page').style.display = 'none'; 
+        }
     </script>
 </body>
 </html>
